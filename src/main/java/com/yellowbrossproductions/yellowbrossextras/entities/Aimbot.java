@@ -132,8 +132,7 @@ public class Aimbot extends YExtrasMob implements Enemy {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (!source.is(DamageTypes.GENERIC_KILL)) amount = 1.0F;
-        return super.hurt(source, amount);
+        return false;
     }
 
     @Override
@@ -141,8 +140,6 @@ public class Aimbot extends YExtrasMob implements Enemy {
         super.tick();
 
         this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
-
-        if (!this.level().isClientSide) this.heal(10.0F);
 
         if (this.getKarma() > 0 && this.random.nextInt(Math.max(YellowbrossExtrasConfig.aimbot_randomBanChance.get() - this.getKarma(), 1)) == 0 && !this.level().isClientSide) {
             this.stopShootingSound(this.level());
@@ -209,6 +206,16 @@ public class Aimbot extends YExtrasMob implements Enemy {
         return t;
     }
 
+    @Override
+    public float getHealth() {
+        return this.getMaxHealth();
+    }
+
+    @Override
+    public void kill() {
+        this.discard();
+    }
+
     class StareAtTheSkyGoal extends Goal {
         final Aimbot aimbot;
 
@@ -261,8 +268,7 @@ public class Aimbot extends YExtrasMob implements Enemy {
                 this.aimbot.stareAt = target.getPosition(0).add(0, target.getEyeHeight(), 0);
                 this.aimbot.getLookControl().setLookAt(this.aimbot.stareAt.x, this.aimbot.stareAt.y, this.aimbot.stareAt.z, 999.0F, 100.0F);
                 this.aimbot.setOldPosAndRot();
-                this.aimbot.setAnimationState("none");
-                this.aimbot.setAnimationState("shoot");
+                this.aimbot.setAnimationState(this.aimbot.getAnimationState().equals("shoot") ? "shoot2" : "shoot");
                 this.aimbot.shotTick = this.aimbot.tryToFindTarget() != null ? 1 : 10;
 
                 EntityUtil.makeSimpleTrail(this.aimbot, ParticleTypes.CRIT, 80,
@@ -271,10 +277,31 @@ public class Aimbot extends YExtrasMob implements Enemy {
                         target.getEyeY(),
                         target.getZ(), 1);
 
-                if (target.hurt(this.aimbot.damageSources().source(DamageTypes.ARROW, this.aimbot), Float.MAX_VALUE)) {
+                for (int i = 0; i < 10; ++i) {
+                    target.hurt(this.aimbot.damageSources().source(DamageTypes.ARROW, this.aimbot), Float.MAX_VALUE);
                     target.invulnerableTime = 0;
-                    if (target.isDeadOrDying()) target.setDeltaMovement(target.position().subtract(this.aimbot.position()));
+                    target.hurt(this.aimbot.damageSources().magic(), Float.MAX_VALUE);
+                    target.invulnerableTime = 0;
+                    target.hurt(this.aimbot.damageSources().freeze(), Float.MAX_VALUE);
+                    target.invulnerableTime = 0;
+                    target.hurt(this.aimbot.damageSources().fellOutOfWorld(), Float.MAX_VALUE);
+                    target.invulnerableTime = 0;
+                    target.hurt(this.aimbot.damageSources().generic(), Float.MAX_VALUE);
+                    target.invulnerableTime = 0;
+                    target.hurt(this.aimbot.damageSources().hotFloor(), Float.MAX_VALUE);
+                    target.invulnerableTime = 0;
+                    target.hurt(this.aimbot.damageSources().drown(), Float.MAX_VALUE);
+                    target.invulnerableTime = 0;
+                    target.hurt(this.aimbot.damageSources().inWall(), Float.MAX_VALUE);
+                    target.invulnerableTime = 0;
+                    target.hurt(this.aimbot.damageSources().flyIntoWall(), Float.MAX_VALUE);
+                    target.invulnerableTime = 0;
+                    target.hurt(this.aimbot.damageSources().lightningBolt(), Float.MAX_VALUE);
+                    target.invulnerableTime = 0;
                 }
+                target.getEntityData().set(DATA_HEALTH_ID, 0.0F);
+
+                if (target.isDeadOrDying()) target.setDeltaMovement(target.position().subtract(this.aimbot.position()).normalize().scale(8.0f));
             }
         }
 
